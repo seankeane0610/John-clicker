@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>John Clicker</title>
+
+    <style>
+        body {
+            background: #171923;
+            color: white;
+            text-align: center;
+            font-family: Arial, sans-serif;
+            padding: 20px;
+        }
+
+        h1 {
+            font-size: 45px;
+        }
+
+        #score {
+            font-size: 80px;
+            color: gold;
+            margin: 15px;
+        }
+
+        #john {
+            width: 300px;
+            max-width: 90%;
+            aspect-ratio: 1;
+            object-fit: cover;
+            border-radius: 50%;
+            cursor: pointer;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+            transition: transform 0.1s;
+        }
+
+        #john:active {
+            transform: scale(0.90);
+        }
+
+        #phrase {
+            font-size: 25px;
+            font-weight: bold;
+            background: white;
+            color: black;
+            border-radius: 20px;
+            padding: 15px;
+            max-width: 500px;
+            min-height: 65px;
+            margin: 25px auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>JOHN CLICKER</h1>
+
+    <p>Total Points</p>
+
+    <h2 id="score">0</h2>
+
+    <div id="phrase">Go on, click me!</div>
+
+    <img
+        id="john"
+        src="John.jpeg"
+        alt="John"
+        onclick="addPoint()"
+        draggable="false"
+    >
+
+    <script>
+        let score = Number(localStorage.getItem("johnScore")) || 0;
+
+        document.getElementById("score").innerText = score;
+
+        const phrases = [
+            "Please, more!",
+            "Don't stop!",
+            "Again!",
+            "Is that all you've got?",
+            "Keep going!",
+            "Harder!",
+            "Oh yeah!",
+            "I need more!",
+            "One more time!",
+            "Absolutely sensational!",
+            "Go on, you legend!"
+        ];
+
+        const airfryerPhrases = [
+            "Please don't make me clean the air fryer!",
+            "Anything but the air fryer!",
+            "I swear I'll clean it tomorrow!",
+            "The air fryer wasn't even that dirty!",
+            "Surely it's someone else's turn?",
+            "I barely even used it!",
+            "Please have mercy!",
+            "I'll do anything but clean the air fryer!",
+            "Just leave it to soak!",
+            "Technically, that's not my grease.",
+            "The air fryer can wait!",
+            "I thought someone else cleaned it.",
+            "It's supposed to look like that!",
+            "Define clean.",
+            "I'll clean it next week, I promise!"
+        ];
+
+        function addPoint() {
+            score++;
+
+            document.getElementById("score").innerText = score;
+
+            localStorage.setItem("johnScore", score);
+
+            let selectedPhrases;
+
+            if (score % 5 === 0) {
+                selectedPhrases = airfryerPhrases;
+            } else {
+                selectedPhrases = phrases;
+            }
+
+            let randomIndex = Math.floor(
+                Math.random() * selectedPhrases.length
+            );
+
+            document.getElementById("phrase").innerText =
+                selectedPhrases[randomIndex];
+        }
+    </script>
+
+</body>
+</html>
