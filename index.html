@@ -1,10 +1,13 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>John Clicker</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
     <style>
         body {
@@ -17,6 +20,10 @@
 
         h1 {
             font-size: 45px;
+        }
+
+        h2 {
+            color: gold;
         }
 
         #score {
@@ -56,6 +63,79 @@
             align-items: center;
             justify-content: center;
         }
+
+        .section {
+            background: #252838;
+            border-radius: 20px;
+            max-width: 550px;
+            margin: 50px auto;
+            padding: 25px;
+            text-align: left;
+        }
+
+        .section h2 {
+            text-align: center;
+        }
+
+        input, textarea {
+            box-sizing: border-box;
+            width: 100%;
+            padding: 14px;
+            margin: 10px 0;
+            border: 1px solid #50546b;
+            border-radius: 8px;
+            background: #171923;
+            color: white;
+            font-family: Arial, sans-serif;
+            font-size: 16px;
+        }
+
+        textarea {
+            min-height: 120px;
+            resize: vertical;
+        }
+
+        button {
+            width: 100%;
+            background: gold;
+            color: black;
+            padding: 14px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #e6c200;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: wait;
+        }
+
+        .moment {
+            background: #343749;
+            padding: 15px;
+            margin: 12px 0;
+            border-radius: 10px;
+            overflow-wrap: anywhere;
+        }
+
+        .moment p {
+            white-space: pre-wrap;
+        }
+
+        .author {
+            color: gold;
+            font-size: 14px;
+        }
+
+        #status {
+            text-align: center;
+        }
     </style>
 </head>
 
@@ -77,8 +157,62 @@
         draggable="false"
     >
 
+    <div class="section">
+
+        <h2>Least Favourite John Moment</h2>
+
+        <p>Share a funny John story.</p>
+
+        <form id="momentForm">
+
+            <input
+                id="nickname"
+                placeholder="Your nickname"
+                maxlength="40"
+                required
+            >
+
+            <textarea
+                id="moment"
+                placeholder="What did John do this time?"
+                maxlength="500"
+                required
+            ></textarea>
+
+            <button id="submitButton" type="submit">
+                Submit John Moment
+            </button>
+
+        </form>
+
+        <p id="status" role="status"></p>
+
+        <h2>John's Greatest Hits</h2>
+
+        <div id="moments">
+            Loading submissions...
+        </div>
+
+    </div>
+
     <script>
-        let score = Number(localStorage.getItem("johnScore")) || 0;
+
+        // SUPABASE CONNECTION
+
+        const supabaseURL = "https://tswygpqgpvpsaqhoktdf.supabase.co";
+
+        const supabaseKey = "sb_publishable_9cMGe1gXhT1zfQq00rutjg_VtZL7-u9";
+
+
+        // CLICKER GAME
+
+        let score = 0;
+
+        try {
+            score = Number(localStorage.getItem("johnScore")) || 0;
+        } catch (error) {
+            console.log("Score storage unavailable");
+        }
 
         document.getElementById("score").innerText = score;
 
@@ -88,12 +222,13 @@
             "Again!",
             "Is that all you've got?",
             "Keep going!",
-            "Harder!",
             "Oh yeah!",
             "I need more!",
             "One more time!",
             "Absolutely sensational!",
-            "Go on, you legend!"
+            "Go on, you legend!",
+            "You're getting good at this!",
+            "Don't give up on me!"
         ];
 
         const airfryerPhrases = [
@@ -103,23 +238,28 @@
             "The air fryer wasn't even that dirty!",
             "Surely it's someone else's turn?",
             "I barely even used it!",
-            "Please have mercy!",
-            "I'll do anything but clean the air fryer!",
             "Just leave it to soak!",
             "Technically, that's not my grease.",
             "The air fryer can wait!",
             "I thought someone else cleaned it.",
             "It's supposed to look like that!",
             "Define clean.",
-            "I'll clean it next week, I promise!"
+            "I'll clean it next week, I promise!",
+            "Can we discuss this tomorrow?",
+            "Have you considered buying a new air fryer?"
         ];
 
         function addPoint() {
+
             score++;
 
             document.getElementById("score").innerText = score;
 
-            localStorage.setItem("johnScore", score);
+            try {
+                localStorage.setItem("johnScore", score);
+            } catch (error) {
+                console.log("Score could not be saved");
+            }
 
             let selectedPhrases;
 
@@ -136,6 +276,155 @@
             document.getElementById("phrase").innerText =
                 selectedPhrases[randomIndex];
         }
+
+
+        // JOHN MOMENTS DATABASE
+
+        const form = document.getElementById("momentForm");
+
+        const status = document.getElementById("status");
+
+        const container = document.getElementById("moments");
+
+        const submitButton = document.getElementById("submitButton");
+
+        if (window.supabase) {
+
+            const db = window.supabase.createClient(
+                supabaseURL,
+                supabaseKey
+            );
+
+
+            // SUBMIT A NEW MOMENT
+
+            form.addEventListener("submit", async function(event) {
+
+                event.preventDefault();
+
+                const nickname =
+                    document.getElementById("nickname").value.trim();
+
+                const moment =
+                    document.getElementById("moment").value.trim();
+
+                if (!nickname || !moment) {
+                    status.textContent = "Please fill in both fields.";
+                    return;
+                }
+
+                submitButton.disabled = true;
+
+                status.textContent = "Submitting...";
+
+                try {
+
+                    const { error } = await db
+                        .from("john_moments")
+                        .insert({
+                            nickname: nickname,
+                            moment: moment
+                        });
+
+                    if (error) {
+                        throw error;
+                    }
+
+                    status.textContent =
+                        "Successfully submitted! Awaiting approval.";
+
+                    form.reset();
+
+                } catch (error) {
+
+                    status.textContent =
+                        "Submission failed: " + error.message;
+
+                    console.error(error);
+
+                } finally {
+
+                    submitButton.disabled = false;
+                }
+
+            });
+
+
+            // DISPLAY APPROVED MOMENTS
+
+            async function loadMoments() {
+
+                try {
+
+                    const { data, error } = await db
+                        .from("john_moments")
+                        .select("nickname, moment, created_at")
+                        .eq("approved", true)
+                        .order("created_at", { ascending: false });
+
+                    if (error) {
+                        throw error;
+                    }
+
+                    container.replaceChildren();
+
+                    if (data.length === 0) {
+
+                        container.textContent =
+                            "No approved John moments yet.";
+
+                        return;
+                    }
+
+                    data.forEach(function(entry) {
+
+                        const card = document.createElement("div");
+
+                        card.className = "moment";
+
+                        const story = document.createElement("p");
+
+                        story.textContent = entry.moment;
+
+                        const author = document.createElement("p");
+
+                        author.className = "author";
+
+                        author.textContent =
+                            "Submitted by " + entry.nickname;
+
+                        card.appendChild(story);
+
+                        card.appendChild(author);
+
+                        container.appendChild(card);
+
+                    });
+
+                } catch (error) {
+
+                    container.textContent =
+                        "Could not load submissions: " + error.message;
+
+                    console.error(error);
+                }
+            }
+
+            loadMoments();
+
+        } else {
+
+            submitButton.disabled = true;
+
+            container.textContent =
+                "Unable to connect to Supabase.";
+
+            form.addEventListener("submit", function(event) {
+                event.preventDefault();
+            });
+
+        }
+
     </script>
 
 </body>
